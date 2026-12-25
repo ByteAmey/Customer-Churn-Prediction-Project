@@ -1,0 +1,31 @@
+:root { color-scheme: dark; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #121826;
+  color: #e5e7eb;
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
+
+label, input, select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+input, select {
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+button {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 20px;
+}
+
+table { width: 100%; text-align: left; }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bank Customer Churn</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <h1>Bank Customer Churn Prediction</h1>
+
+  <div class="box">
+    <h2>Check one customer</h2>
+    <form id="form">
+      <label>Credit score <input id="CreditScore" type="number" min="300" max="900" value="650" required></label>
+      <label>Country
+        <select id="Geography"><option>France</option><option>Spain</option><option>Germany</option></select>
+      </label>
+      <label>Gender
+        <select id="Gender"><option>Female</option><option>Male</option></select>
+      </label>
+      <label>Age <input id="Age" type="number" min="18" max="100" value="40" required></label>
+      <label>Years with bank <input id="Tenure" type="number" min="0" value="3" required></label>
+      <label>Balance <input id="Balance" type="number" min="0" step="any" value="60000" required></label>
+      <label>Number of products <input id="NumOfProducts" type="number" min="1" max="4" value="2" required></label>
+      <label>Has credit card
+        <select id="HasCrCard"><option value="1">Yes</option><option value="0">No</option></select>
+      </label>
+      <label>Active member
+        <select id="IsActiveMember"><option value="1">Yes</option><option value="0">No</option></select>
+      </label>
+      <label>Estimated salary <input id="EstimatedSalary" type="number" min="0" step="any" value="50000" required></label>
+      <button>Predict</button>
+    </form>
+    <h3 id="result"></h3>
+  </div>
+
+  <div class="box">
+    <h2>New customers from database</h2>
+    <button id="loadButton">Show predictions</button>
+    <p id="message"></p>
+    <table>
+      <thead><tr><th>Customer ID</th><th>Surname</th><th>Prediction</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <script src="/scripts.js"></script>
+</body>
+</html>
