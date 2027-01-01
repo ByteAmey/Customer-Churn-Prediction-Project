@@ -1,22 +1,20 @@
 import os
+import sys
+from pathlib import Path
+from typing import Literal
+
 import mysql.connector
 import pandas as pd
-import pickle
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from typing import Literal
-from pathlib import Path
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND = Path(__file__).resolve().parent
-SAVED_DIR = PROJECT_DIR / "training" / "saved_models"
+sys.path.append(str(FRONTEND.parent / 'training'))
 
-with open(SAVED_DIR / "customer_churn_model.pkl", "rb") as f:
-    model_data = pickle.load(f)
+from train import load_model, predict_churn
 
-with open(SAVED_DIR / "encoder.pkl", "rb") as f:
-    encoder = pickle.load(f)
+model_data, encoders = load_model()
 
 app = FastAPI()
 
@@ -32,14 +30,8 @@ class Customer(BaseModel):
   IsActiveMember: Literal[0, 1]
   EstimatedSalary: float
 
-
-def predict_churn(df):
-  input_data = df[model_data['features_name']].copy()
-
-  for column, le in encoder.items():
-    input_data[column] = le.transform(input_data[column])
-
-  return model_data['model_name'].predict(input_data.astype(float))
+def label(prediction):
+  return 'Exited' if prediction == 1 else 'Not Exited'
 
 @app.get('/')
 def home():
@@ -56,10 +48,9 @@ def scripts():
 @app.post('/predict')
 def predict(customer: Customer):
   df = pd.DataFrame([customer.model_dump()])
-  result = predict_churn(df)[0]
+  predictions, probabilities = predict_churn(df, model_data, encoders)
 
-  return {'prediction': 'Exited' if result == 1 else 'Not Exited'}
-
+  return {'prediction': label(predictions[0]), 'probability': float(probabilities[0])}
 
 @app.get('/predict_new')
 def predict_new():
@@ -72,6 +63,8 @@ def predict_new():
   if df.empty:
     return {'message': 'No new customers found'}
 
-  df['Prediction'] = ['Exited' if p == 1 else 'Not Exited' for p in predict_churn(df)]
+  predictions, probabilities = predict_churn(df, model_data, encoders)
+  df['Prediction'] = [label(p) for p in predictions]
+  df['Probability'] = probabilities.astype(float)
 
-  return df[['CustomerId', 'Surname', 'Prediction']].to_dict(orient='records')
+  return df[['CustomerId', 'Surname', 'Prediction', 'Probability']].to_dict(orient='records')

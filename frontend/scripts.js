@@ -2,6 +2,10 @@ function getValue(id) {
   return document.getElementById(id).value;
 }
 
+function toPercent(probability) {
+  return (probability * 100).toFixed(1) + "%";
+}
+
 document.getElementById("form").onsubmit = async function (event) {
   event.preventDefault();
 
@@ -18,6 +22,8 @@ document.getElementById("form").onsubmit = async function (event) {
     EstimatedSalary: getValue("EstimatedSalary")
   };
 
+  document.getElementById("result").textContent = "";
+
   const response = await fetch("/predict", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -30,7 +36,8 @@ document.getElementById("form").onsubmit = async function (event) {
   }
 
   const data = await response.json();
-  result.textContent = data.prediction;
+  result.textContent = data.prediction + " (churn probability: " + toPercent(data.probability) + ")";
+  result.className = data.prediction === "Exited" ? "exited" : "stayed";
 };
 
 document.getElementById("loadButton").onclick = async function () {
@@ -56,6 +63,9 @@ document.getElementById("loadButton").onclick = async function () {
     const row = rows.insertRow();
     row.insertCell().textContent = c.CustomerId;
     row.insertCell().textContent = c.Surname;
-    row.insertCell().textContent = c.Prediction;
+    const prediction = row.insertCell();
+    prediction.textContent = c.Prediction;
+    prediction.className = c.Prediction === "Exited" ? "exited" : "stayed";
+    row.insertCell().textContent = toPercent(c.Probability);
   }
 };

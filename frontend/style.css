@@ -29,3 +29,5 @@ button {
 }
 
 table { width: 100%; text-align: left; }
+.exited { color: #f87171; }
+.stayed { color: #4ade80; }
