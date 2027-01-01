@@ -2,12 +2,20 @@
 
 # 🏦 Bank Customer Churn Prediction
 
-**Can we tell which customers are about to leave a bank, before they actually leave?**
+### Spot the customers who may leave, *before* they do.
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![XGBoost](https://img.shields.io/badge/Model-XGBoost-orange)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-EB6C2D?style=for-the-badge)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+
+| 👥 Customers studied | 🎯 Test accuracy | 🔎 Leavers caught | ⚖️ F1 (leavers) |
+|:---:|:---:|:---:|:---:|
+| **10,000** | **80%** | **68%** | **0.58** |
+
+[Features](#-features) • [Insights](#-what-the-data-says) • [Model](#-the-model) • [Quick start](#-quick-start) • [API](#-api)
 
 </div>
 
@@ -15,133 +23,147 @@
 ![App screenshot](screenshot.png)
 -->
 
-## 👋 What is this project?
+---
 
-When a customer closes their account and leaves, it is called **churn**. A bank would like to know who might leave early enough to do something about it, like calling them or giving a better offer.
+## 💡 Why this project?
 
-In this project I took data of 10,000 bank customers, studied who left and who stayed, and trained a model to spot the pattern. Then I built a small website around it. You type in a customer's details, click **Predict**, and it tells you **Exited** or **Not Exited**.
+When a customer closes their account, it is called **churn**. If a bank can see it coming, it has a chance to act: make a call, fix a problem or offer a better deal.
+
+This project goes the whole way, from raw data to a working web app: **SQL checks → exploration → model training → API → website**.
+
+## ✨ Features
+
+- 🧍 **Check one customer:** fill in a form and get **Exited** or **Not Exited**, with the churn probability.
+- 🗄️ **Score new customers in bulk:** one click predicts everyone in the database whose outcome is still unknown.
+- 🎨 **Clear results:** a dark interface with red for likely leavers and green for likely stayers.
+- ⚡ **REST API:** built with FastAPI, with automatic interactive docs.
 
 ## 🔄 How it works
 
 ```mermaid
 flowchart LR
-    A[Customer data] --> B[Cleaning and analysis]
-    B --> C[Model training]
-    C --> D[Saved model]
-    D --> E[FastAPI server]
-    F[(MySQL: new customers)] --> E
-    G[Web page] <--> E
+    subgraph Training
+        A[📄 CSV data] --> B[🔍 Exploration] --> C[⚖️ SMOTE + XGBoost] --> D[💾 Saved model]
+    end
+    subgraph App
+        G[🖥️ Web page] <--> E[⚡ FastAPI]
+        F[(🗄️ MySQL)] --> E
+    end
+    D --> E
 ```
 
-## 📊 The data
+## 📊 What the data says
 
-The file is `Churn_Modelling.csv`. Each row is one customer.
+About **1 in 5 customers (20.4%) left**.
 
-| Column | What it means |
+**Age stands out.** Churn rate by age group:
+
+```text
+18–30  ██                        7.5%
+31–40  ████                     12.1%
+41–50  ███████████              34.0%
+51–60  ███████████████████      56.2%
+61+    ████████                 24.8%
+```
+
+| Group | Churn rate | Compared with |
+|---|:---:|---|
+| 🇩🇪 Germany | **32.4%** | France 16.2%, Spain 16.7% |
+| 👩 Women | **25.1%** | Men 16.5% |
+| 💤 Inactive members | **26.9%** | Active members 14.3% |
+| 📦 1 product | **27.7%** | 2 products: only 7.6% |
+| ⚠️ 3 or 4 products | **83% and 100%** | Small groups: 266 and 60 customers |
+
+> These are patterns in this dataset. They don't prove *why* people left.
+
+## 🧠 The model
+
+1. **Clean up:** removed `RowNumber`, `CustomerId` and `Surname`, since an ID or a name should not drive a prediction.
+2. **Encode:** label encoding for `Geography` and `Gender`.
+3. **Split:** 8,000 customers for training and 2,000 held back for testing (stratified).
+4. **Balance:** **SMOTE** creates extra examples of leavers, using training data only.
+5. **Compare:** 5-fold cross-validation, with SMOTE applied inside each fold.
+
+| Model | Cross-validation F1 |
+|---|:---:|
+| Decision Tree | 0.50 |
+| Random Forest | 0.57 |
+| 🏆 **XGBoost** | **0.58** |
+
+Final settings: `n_estimators=300`, `max_depth=4`, `learning_rate=0.03`.
+
+### 🎯 Results on unseen customers
+
+|  | Predicted: stayed | Predicted: exited |
+|---|:---:|:---:|
+| **Actually stayed** | ✅ 1327 | ❌ 266 |
+| **Actually exited** | ❌ 130 | ✅ 277 |
+
+- **Recall 68%:** it caught 277 of the 407 customers who left.
+- **Precision 51%:** when it flags someone, it is right about half the time.
+
+**Honest take:** use it as a shortlist of customers to check on, not as a final verdict.
+
+## 🗂️ The data
+
+`Churn_Modelling.csv` has one row per customer.
+
+| Column | Meaning |
 |---|---|
-| `CreditScore` | The customer's credit score |
+| `CreditScore` | Credit score |
 | `Geography` | France, Spain or Germany |
 | `Gender` | Male or Female |
 | `Age` | Age in years |
 | `Tenure` | Years with the bank |
-| `Balance` | Money in the account |
-| `NumOfProducts` | How many bank products they use |
-| `HasCrCard` | Has a credit card (1 = yes, 0 = no) |
-| `IsActiveMember` | Is an active member (1 = yes, 0 = no) |
+| `Balance` | Account balance |
+| `NumOfProducts` | Number of bank products used |
+| `HasCrCard` | Has a credit card (1 = yes) |
+| `IsActiveMember` | Is an active member (1 = yes) |
 | `EstimatedSalary` | Estimated yearly salary |
-| `Exited` | **What we predict** (1 = left, 0 = stayed) |
+| `Exited` | 🎯 **Target:** 1 = left, 0 = stayed |
 
-The file also has `RowNumber`, `CustomerId` and `Surname`. I removed them before training, because an ID or a name should not decide whether someone leaves.
+## 📁 Project structure
 
-## 🔍 What I found in the data
-
-About **2 out of every 10 customers left**. Some groups left much more than others:
-
-- **Germany:** 32% left, about double France (16%) and Spain (17%).
-- **Women:** 25% left, compared with 16% of men.
-- **Inactive members:** 27% left, compared with 14% of active members.
-- **Products:** customers with 2 products were the most loyal (only 8% left). With 1 product it was 28%. With 3 or 4 it was very high, but those groups are small.
-
-These are patterns in this data. They don't prove *why* people left.
-
-## 🧠 How I built the model
-
-**1. Turned words into numbers.** A model can't read "France" or "Female", so I used label encoding to give each one a number.
-
-**2. Kept some data aside.** I trained on 8,000 customers and kept 2,000 hidden for testing. It's like keeping the exam paper away from a student while they study.
-
-**3. Fixed the imbalance.** Far more people stayed than left, so a lazy model could just say "stayed" every time and be right about 80% of the time. I used **SMOTE**, which creates extra example customers similar to the ones who left, so the model learns both sides. These examples were added only to training data, never to the test data.
-
-**4. Compared three models.** I tested each one 5 times on different slices of the training data (cross-validation).
-
-| Model | F1 score |
-|---|---|
-| Decision Tree | 0.50 |
-| Random Forest | 0.57 |
-| **XGBoost** ✅ | **0.58** |
-
-F1 is a single score that balances catching leavers against raising false alarms. Higher is better, and 1.0 is perfect. XGBoost came out slightly ahead, so I used it.
-
-## 🎯 How good is it?
-
-On the 2,000 customers the model had never seen:
-
-- **Accuracy: 80%.** It was right for 8 out of 10 customers.
-- **Recall: 68%.** Of 407 customers who really left, it caught 277.
-- **Precision: 51%.** When it says "this one will leave", it is right about half the time.
-
-|  | Model said stayed | Model said exited |
-|---|---|---|
-| **Really stayed** | 1327 ✅ | 266 ❌ |
-| **Really exited** | 130 ❌ | 277 ✅ |
-
-So it is **not perfect**. It works better as a warning list of customers to check on than as a final answer.
-
-## 📁 Folder structure
-
-```
+```text
 Customer-Churn-Prediction-Project/
-├── app/                  # website and server
+├── app/
 │   ├── server.py
 │   ├── index.html
 │   ├── scripts.js
 │   └── style.css
-├── training/             # notebook, data and saved model
+├── training/
 │   ├── data/Churn_Modelling.csv
 │   ├── saved_models/
 │   │   ├── customer_churn_model.pkl
 │   │   └── encoder.pkl
+│   ├── explore.py
+│   ├── train.py
 │   └── model.ipynb
 ├── sql/churn_analysis.sql
 ├── requirements.txt
 └── README.md
 ```
 
-## 🚀 Run it on your computer
+## 🚀 Quick start
 
-You need **Python** and **MySQL** installed.
+You need **Python** and **MySQL**.
 
-### Step 1: Download the project
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/<your-username>/Customer-Churn-Prediction-Project.git
 cd Customer-Churn-Prediction-Project
-```
-
-### Step 2: Install the libraries
-
-```bash
 python -m venv venv
 venv\Scripts\activate        # Windows
 # source venv/bin/activate   # macOS / Linux
 pip install -r requirements.txt
 ```
 
-### Step 3: Set up the database
+### 2. Set up the database
 
 1. In MySQL, run `CREATE DATABASE Churn_db;`
-2. Import the CSV into a table called `Churn_stg` (the Table Data Import Wizard in MySQL Workbench works).
-3. Run `sql/churn_analysis.sql`. It checks the data and creates two views. `JoinData_vw` holds new customers, meaning those whose `Exited` value is empty.
+2. Import the CSV into a table named `Churn_stg` (MySQL Workbench's Table Data Import Wizard works).
+3. Run `sql/churn_analysis.sql`. It checks the data and creates two views. `JoinData_vw` holds new customers, whose `Exited` value is empty.
 
 The CSV has no new customers, so add a test one:
 
@@ -154,9 +176,9 @@ VALUES
    3, 60000, 1, 1, 0, 50000, NULL);
 ```
 
-### Step 4: Start the app
+### 3. Start the app
 
-The app connects to MySQL on your computer as `root`, so give it your password:
+The app connects to local MySQL as `root`, so set your password first:
 
 ```bash
 $env:DB_PASSWORD="your_password"      # Windows PowerShell
@@ -166,24 +188,48 @@ cd app
 uvicorn server:app --reload
 ```
 
-Now open **http://127.0.0.1:8000** 🎉
+Open **http://127.0.0.1:8000** 🎉
 
-## 🖱️ Using the app
+## 🔌 API
 
-- **Check one customer:** fill in the form and click **Predict**.
-- **New customers from database:** click **Show predictions** to see a result for every new customer.
+| Method | Endpoint | What it does |
+|---|---|---|
+| `POST` | `/predict` | Predicts one customer |
+| `GET` | `/predict_new` | Predicts all new customers in MySQL |
 
-Developers can also call `POST /predict` and `GET /predict_new` directly. FastAPI lists them at `http://127.0.0.1:8000/docs`.
+<details>
+<summary><b>Example request</b></summary>
 
-## 🔁 Training the model again
+```json
+{
+  "CreditScore": 650, "Geography": "Germany", "Gender": "Female",
+  "Age": 45, "Tenure": 3, "Balance": 60000, "NumOfProducts": 1,
+  "HasCrCard": 1, "IsActiveMember": 0, "EstimatedSalary": 50000
+}
+```
 
-Run `pip install notebook`, then open `training/model.ipynb`. It saves two `.pkl` files in `training/`. Move them into `training/saved_models/`.
+The response has two fields: `prediction` and `probability`.
 
-## 🌱 What I want to improve next
+</details>
 
-- Catch more leavers with fewer false alarms
-- Show the chance of leaving (like 72%), not only yes or no
-- Show which details pushed the prediction
+Interactive docs: `http://127.0.0.1:8000/docs`
+
+## 🔁 Explore and retrain
+
+```bash
+cd training
+python explore.py   # charts and data summary
+python train.py     # compare models, train and save
+```
+
+Training writes `customer_churn_model.pkl` and `encoder.pkl` into `training/`. Move both into `training/saved_models/`.
+
+## 🌱 Roadmap
+
+- [ ] Catch more leavers with fewer false alarms
+- [ ] Tune the decision threshold and model settings
+- [ ] Show which details pushed each prediction
+- [ ] Deploy the app online
 
 ---
 
